@@ -48,4 +48,4 @@ public final class MainActivity extends Activity {
         setContentView(game);
         game.loadUrl(ASSET_PREFIX + "index.html");
     }
-}
+    @Override public void onBackPressed() { new android.app.AlertDialog.Builder(this).setTitle("게임 종료").setMessage("게임을 종료하시겠습니까? 저장하지 않은 진행 내용은 사라질 수 있습니다.").setNegativeButton("취소", (dialog, which) -> dialog.dismiss()).setPositiveButton("앱 종료", (dialog, which) -> finish()).show(); } }
