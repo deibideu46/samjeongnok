@@ -36,3 +36,15 @@ test('troop types determine legal attack range and each unit acts once per turn'
   assert.equal(rules.actionAllowed({ acted: false }), true);
   assert.equal(rules.actionAllowed({ acted: true }), false);
 });
+
+test('the counter triangle favors cavalry over infantry, infantry over archers, and archers over cavalry', () => {
+  assert.equal(rules.counterMultiplier('cavalry', 'infantry'), 1.25);
+  assert.equal(rules.counterMultiplier('infantry', 'archer'), 1.25);
+  assert.equal(rules.counterMultiplier('archer', 'cavalry'), 1.25);
+  assert.equal(rules.counterMultiplier('infantry', 'cavalry'), 0.8);
+  assert.equal(rules.counterMultiplier('archer', 'infantry'), 0.8);
+  assert.equal(rules.counterMultiplier('cavalry', 'archer'), 0.8);
+  assert.equal(rules.counterMultiplier('archer', 'archer'), 1);
+  assert.equal(rules.combatMultiplier('cavalry', 'infantry'), 1.15 * 1.25);
+  assert.equal(rules.combatMultiplier('archer', 'infantry'), 0.85 * 0.8);
+});

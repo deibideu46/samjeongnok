@@ -6,9 +6,27 @@
     cavalry: Object.freeze({ label: '기병', move: 3, range: 1, damage: 1.15 }),
     archer: Object.freeze({ label: '궁병', move: 2, range: 3, damage: 0.85 })
   });
+  const COUNTERS = Object.freeze({
+    cavalry: 'infantry',
+    infantry: 'archer',
+    archer: 'cavalry'
+  });
+  const COUNTER_BONUS = 1.25;
+  const COUNTER_PENALTY = 0.8;
 
   function troop(type) {
     return TROOPS[type] || TROOPS.infantry;
+  }
+
+  function counterMultiplier(attackerType, defenderType) {
+    if (!TROOPS[attackerType] || !TROOPS[defenderType] || attackerType === defenderType) return 1;
+    if (COUNTERS[attackerType] === defenderType) return COUNTER_BONUS;
+    if (COUNTERS[defenderType] === attackerType) return COUNTER_PENALTY;
+    return 1;
+  }
+
+  function combatMultiplier(attackerType, defenderType) {
+    return troop(attackerType).damage * counterMultiplier(attackerType, defenderType);
   }
 
   function distance(from, to, width) {
@@ -50,7 +68,10 @@
       distance(from, to, width) <= troop(troopType).range;
   }
 
-  const api = Object.freeze({ WIDTH, HEIGHT, TROOPS, troop, distance, movementAllowed, actionAllowed, attackAllowed });
+  const api = Object.freeze({
+    WIDTH, HEIGHT, TROOPS, COUNTERS, COUNTER_BONUS, COUNTER_PENALTY,
+    troop, counterMultiplier, combatMultiplier, distance, movementAllowed, actionAllowed, attackAllowed
+  });
   root.BattleRules = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);
