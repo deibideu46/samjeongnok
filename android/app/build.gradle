@@ -27,6 +27,7 @@ android {
 tasks.register('bundleOfflineGameAssets', Sync) {
     from(rootProject.file('../index.html'))
     from(rootProject.file('../battle-rules.js'))
+    from(rootProject.file('../game-rules.js'))
     into(layout.buildDirectory.dir('generated/offline-assets'))
 }
 
