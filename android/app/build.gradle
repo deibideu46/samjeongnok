@@ -1,0 +1,35 @@
+plugins {
+    id 'com.android.application'
+}
+
+android {
+    namespace 'org.samjeongnok'
+    compileSdk 35
+
+    defaultConfig {
+        applicationId 'org.samjeongnok'
+        minSdk 23
+        targetSdk 35
+        versionCode 1
+        versionName '1.0'
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+
+    sourceSets {
+        main.assets.srcDir(layout.buildDirectory.dir('generated/offline-assets'))
+    }
+}
+
+tasks.register('bundleOfflineGameAssets', Sync) {
+    from(rootProject.file('../index.html'))
+    from(rootProject.file('../battle-rules.js'))
+    into(layout.buildDirectory.dir('generated/offline-assets'))
+}
+
+tasks.named('preBuild').configure {
+    dependsOn('bundleOfflineGameAssets')
+}

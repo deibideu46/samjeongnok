@@ -1,4 +1,4 @@
-﻿<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>삼정록</title>
+﻿<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>삼정록</title><link rel="icon" href="data:,">
 <meta name="claude:search" content="삼국시대를 무대로 한 턴제 전략 게임. 도시를 다스리고 장수를 등용하며 격자 전장에서 싸운다. 수묵 지도 느낌의 화면이다.">
 <style>
 :root{--bg:#dfe6df;--ink:#17262b;--card:#f6f8f3;--line:#8a9c96;--hi:#8c2f45;color-scheme:light;box-sizing:border-box;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
@@ -14,7 +14,7 @@ svg{width:100%;background:var(--card);border:1px solid var(--line)}text{fill:var
 #g div{aspect-ratio:1;background:var(--card);font-size:11px;text-align:center;overflow:hidden;cursor:pointer;line-height:1.25}
 #g .f{background:#4f7a54;color:#fff}#g .m{background:#77706a;color:#fff}#g .w{background:#3d6e8c;color:#fff}
 #g .p{box-shadow:inset 0 0 0 3px #2b63d9}#g .e{box-shadow:inset 0 0 0 3px #c0392b}#g .r{outline:2px dashed var(--hi);outline-offset:-4px}#g .s{background:#e0b63c;color:#000}
-.log{color:var(--hi);min-height:42px}</style></head><body><main id="app"></main><script>
+.log{color:var(--hi);min-height:42px}</style></head><body><main id="app"></main><script src="battle-rules.js"></script><script>
 const $=id=>document.getElementById(id),R=n=>Math.floor(Math.random()*n),pick=a=>a[R(a.length)];
 const F=['유비','조조','손권','원소','공백지'],COL=['#2f8f5b','#3a64c8','#c0453a','#b08a1e','#8a8a8a'];
 // name,x,y,owner
@@ -54,7 +54,7 @@ if(k==='hire'){const pool=at(city,4);if(!pool.length){msg='이 도시에 재야 
 if(R(100)<p){t.f=S.p;t.done=1;t.t=1000;msg=`${t.n}(무${t.w} 지${t.i})이(가) 합류했습니다!`}else msg=`${t.n}이(가) 거절했습니다. (성공률 ${Math.round(p)}%)`}
 c.gold-=cost;o.done=1;map()}
 function go(n){const o=S.o[sel];if(S.city[n].f===S.p){o.c=n;o.done=1;sel=null;msg=`${o.n}이(가) ${CITY[n][0]}(으)로 이동했습니다.`;return map()}
-const us=at(city,S.p).filter(x=>!x.done&&x.t>0).sort((a,b)=>(b===o)-(a===o)||b.t-a.t).slice(0,5);if(!us.length){msg='출진할 병력이 없습니다.';return map()}
+const us=at(city,S.p).filter(x=>!x.done&&x.t>0).sort((a,b)=>(b===o)-(a===o)||b.t-a.t);if(!us.length){msg='출진할 병력이 없습니다.';return map()}
 let them=at(n,S.city[n].f).filter(x=>x.t>0||x.f===4).sort((a,b)=>b.t-a.t).slice(0,5);
 if(S.city[n].f===4)them=them.slice(0,3);them=them.map(x=>Object.assign(x,{t:x.t||2500}));
 if(!them.length)return win(n,us);battle(n,us,them)}
@@ -63,7 +63,7 @@ if(S.city.every(c=>c.f===S.p))msg='천하통일을 이뤘습니다!';map()}
 function battle(n,us,them){const T=Array.from({length:56},(_,k)=>k%8>1&&k%8<6?pick(['','','','f','m',k%8===4?'w':'']):'');
 const U=[...us.map((o,k)=>({o,p:1,pos:k*8+(8),done:0})),...them.map((o,k)=>({o,p:0,pos:k*8+15,done:0}))];U.forEach((u,k)=>{u.pos=(k<us.length?k:k-us.length)*8+(u.p?0:7);T[u.pos]=''});
 B={n,T,U,s:null,turn:1,log:'파란 테두리가 아군입니다. 장수를 누른 뒤 이동할 칸이나 적을 누르세요.'};draw()}
-const dist=(a,b)=>Math.abs(a%8-b%8)+Math.abs((a>>3)-(b>>3)),kind=o=>o.w>=85?['기',3]:o.i>=80?['책',2]:['보',2],unit=p=>B.U.find(u=>u.pos===p&&u.o.t>0);
+let dist=(a,b)=>Math.abs(a%8-b%8)+Math.abs((a>>3)-(b>>3));const kind=o=>o.w>=85?['기',3]:o.i>=80?['책',2]:['보',2],unit=p=>B.U.find(u=>u.pos===p&&u.o.t>0);
 function hit(a,d,mul){const A=a.o,D=d.o,def={f:.75,m:.65,w:1.2}[B.T[d.pos]]||1;
 const n=Math.min(D.t,Math.round((200+A.t*.22)*(.5+A.w/100)*(.5+A.m/120)/(.6+D.w/200)*def*mul*(1+A.l*.05)*(.85+Math.random()*.3)));D.t-=n;D.m=Math.max(10,D.m-8);A.x+=10+(D.t?0:30);if(A.x>=100){A.l++;A.x-=100;A.w=Math.min(100,A.w+1)}return n}
 function attack(a,d){const n=hit(a,d,1);B.log=`${a.o.n}의 공격! ${d.o.n} 병력 -${n}`;if(d.o.t&&dist(a.pos,d.pos)===1)B.log+=` / 반격 -${hit(d,a,.6)}`;if(!d.o.t)B.log+=` / ${d.o.n} 부대 궤멸`}
@@ -380,6 +380,172 @@ draw=()=>{
   e.setAttribute('aria-label',u?`${u.o.n}, ${u.p?'아군':'적군'}, 병력 ${u.o.t}, ${terrain}`:terrain);
  });
 };
+
+/* Deployment selection and per-unit battlefield rules. */
+const BATTLE_MAX_UNITS=5;
+let deployment=null;
+function renderDeployment(){
+ const picks=deployment.picks;
+ $('app').innerHTML=`<h2>${CITY[deployment.n][0]} 공략전 준비</h2><p>출전 장수를 고르고 각 부대의 병종을 정하세요. 최대 ${BATTLE_MAX_UNITS}부대까지 출전합니다.</p><div class="deploy-list">`+
+ deployment.available.map((o,k)=>{
+  const choice=picks.find(x=>x.o===o);
+  return`<div class="deploy-row"><label><input type="checkbox" ${choice?'checked':''} onchange="toggleDeployment(${k},this.checked)"> ${o.n} · 병력 ${o.t} · 무${o.w} 지${o.i}</label><select aria-label="${o.n} 병종" ${choice?'':'disabled'} onchange="chooseTroop(${k},this.value)"><option value="infantry" ${choice?.troopType==='infantry'?'selected':''}>보병 (이동 2 · 공격 1칸)</option><option value="cavalry" ${choice?.troopType==='cavalry'?'selected':''}>기병 (이동 3 · 공격 1칸)</option><option value="archer" ${choice?.troopType==='archer'?'selected':''}>궁병 (이동 2 · 공격 3칸)</option></select></div>`
+ }).join('')+`</div><p class="log" id="msg">${picks.length}/${BATTLE_MAX_UNITS} 부대 선택됨</p><button onclick="confirmDeployment()" ${picks.length?'':'disabled'}>이 편성으로 출진</button><button onclick="cancelDeployment()">취소</button>`;
+}
+function toggleDeployment(index,checked){
+ const o=deployment.available[index];
+ if(checked){
+  if(deployment.picks.length>=BATTLE_MAX_UNITS){msg='한 번의 전투에는 최대 5부대까지 출전할 수 있습니다.';return renderDeployment()}
+  deployment.picks.push({o,troopType:'infantry'});
+ }else deployment.picks=deployment.picks.filter(x=>x.o!==o);
+ renderDeployment();
+}
+function chooseTroop(index,troopType){
+ const choice=deployment.picks.find(x=>x.o===deployment.available[index]);
+ if(choice&&BattleRules.TROOPS[troopType])choice.troopType=troopType;
+ renderDeployment();
+}
+function cancelDeployment(){deployment=null;B=null;map()}
+function makeBattleTerrain(fieldIndex){
+ return Array.from({length:BattleRules.WIDTH*BattleRules.HEIGHT},(_,p)=>{
+  const x=p%BattleRules.WIDTH,y=Math.floor(p/BattleRules.WIDTH),key=(x*7+y*11+fieldIndex*13)%17;
+  if(x<3||x>8)return'';
+  if(fieldIndex%6===0)return key===0||key===5?'f':'';
+  if(fieldIndex%6===1)return key<4?'m':'';
+  if(fieldIndex%6===2)return (x===5||x===6)&&y!==2&&y!==7?'w':'';
+  if(fieldIndex%6===3)return key<6?'f':'';
+  if(fieldIndex%6===4)return key===1||key===2?'m':key===8&&x>4?'w':'';
+  return key<3?'m':key===7?'f':'';
+ });
+}
+function confirmDeployment(){
+ if(!deployment||!deployment.picks.length)return;
+ const {n,enemies,picks}=deployment;deployment=null;
+ const T=makeBattleTerrain(n);
+ const rowFor=(index,count)=>Math.floor((index+.5)*BattleRules.HEIGHT/count);
+ const allies=picks.map((entry,k)=>({o:entry.o,p:1,pos:rowFor(k,picks.length)*BattleRules.WIDTH+1,troopType:entry.troopType,moved:false,acted:false,done:false}));
+ const foes=enemies.map((o,k)=>({o,p:0,pos:rowFor(k,enemies.length)*BattleRules.WIDTH+BattleRules.WIDTH-2,troopType:o.w>=85?'cavalry':o.i>=80?'archer':'infantry',moved:false,acted:false,done:false}));
+ [...allies,...foes].forEach(u=>T[u.pos]='');
+ B={n,T,U:[...allies,...foes],s:null,turn:1,width:BattleRules.WIDTH,height:BattleRules.HEIGHT,landName:['갈대 평원','산악 협곡','강변 나루','깊은 숲','계곡과 샛강','성문 벌판'][n%6],log:'아군 부대를 고르고 이동과 행동을 각각 한 번씩 지시하세요.'};
+ draw();
+}
+const previousBattle=battle;
+battle=(n,us,them)=>{
+ chron().battles++;
+ const available=us.filter(o=>o.t>0);
+ if(!available.length){msg='출진할 병력이 없습니다.';return map()}
+ deployment={n,available,enemies:them,picks:available.slice(0,BATTLE_MAX_UNITS).map(o=>({o,troopType:'infantry'}))};
+ B={deployment:true};renderDeployment();
+};
+dist=(a,b)=>BattleRules.distance(a,b,B?B.width:8);
+const previousCan=can;
+can=(u,p)=>{
+ if(!B||u.moved)return false;
+ const occupied=B.U.filter(x=>x!==u&&x.o.t>0).map(x=>x.pos);
+ return BattleRules.movementAllowed({from:u.pos,to:p,width:B.width,height:B.height,terrain:B.T,occupied,troopType:u.troopType,moved:u.moved});
+};
+function mayAttack(a,d){
+ return !!B&&BattleRules.attackAllowed({from:a.pos,to:d.pos,width:B.width,troopType:a.troopType,acted:a.acted,targetAlive:d.o.t>0});
+}
+const previousHit=hit;
+hit=(a,d,m)=>previousHit(a,d,m*(a.p?BattleRules.troop(a.troopType).damage:1));
+function tap(p){
+ const u=unit(p),s=B.s;
+ if(u&&u.p){
+  if(u.moved&&u.acted){B.log=`${u.o.n}은(는) 이번 턴의 이동과 행동을 모두 마쳤습니다.`;return draw()}
+  B.s=u;
+ }else if(s&&u&&!u.p){
+  if(!BattleRules.actionAllowed({acted:s.acted})){B.log='이 부대는 이번 턴의 행동을 이미 마쳤습니다.'}
+  else if(mayAttack(s,u)){attack(s,u);s.acted=true;s.done=!!s.moved;B.s=null}
+  else B.log=`${BattleRules.troop(s.troopType).label}의 공격 범위 밖이거나 공격할 수 없는 대상입니다.`;
+ }else if(s&&!u&&!s.moved&&can(s,p)){s.pos=p;s.moved=true;s.done=!!s.acted}
+ else if(s&&!u&&s.moved)B.log='이 부대는 이번 턴에 이미 이동했습니다.';
+ check();
+}
+function wait(){
+ if(!B.s)return;
+ B.s.moved=true;B.s.acted=true;B.s.done=true;B.s=null;check();
+}
+function fire(){
+ const a=B&&B.s;
+ if(!a||a.acted)return;
+ const targets=B.U.filter(u=>!u.p&&u.o.t>0&&dist(a.pos,u.pos)<=3);
+ if(!targets.length){B.log='화계 범위(3칸) 안에 적이 없습니다.';return draw()}
+ const d=targets.sort((x,y)=>x.o.i-y.o.i)[0];
+ if(R(100)<55+a.o.i-d.o.i){const n=Math.min(d.o.t,a.o.i*(B.T[d.pos]==='f'?18:10));d.o.t-=n;B.log=`화계 성공! ${d.o.n} 병력 -${n}`}
+ else B.log='화계 실패.';
+ a.o.m=Math.max(10,a.o.m-10);a.acted=true;a.done=!!a.moved;B.s=null;check();
+}
+const previousCast=cast;
+cast=k=>{
+ const actor=B&&B.s;
+ if(!actor||actor.acted)return;
+ const targets=B.U.filter(u=>u.o.t>0&&u.p===(k===3?1:0)&&dist(actor.pos,u.pos)<=3);
+ if(!targets.length)return previousCast(k);
+ actor.acted=true;actor.done=!!actor.moved;previousCast(k);
+};
+const previousSpecial=special;
+special=()=>{
+ const actor=B&&B.s;
+ if(!actor||actor.acted)return;
+ const target=B.U.find(u=>!u.p&&u.o.t>0&&dist(actor.pos,u.pos)===1);
+ if(!target)return previousSpecial();
+ actor.acted=true;actor.done=!!actor.moved;previousSpecial();
+};
+function end(){
+ for(const enemy of B.U.filter(u=>!u.p&&u.o.t>0)){
+  const targets=B.U.filter(u=>u.p&&u.o.t>0);
+  if(!targets.length)break;
+  const target=targets.sort((a,b)=>dist(enemy.pos,a.pos)-dist(enemy.pos,b.pos))[0];
+  if(!enemy.moved){
+   let best=enemy.pos;
+   for(let p=0;p<B.width*B.height;p++)if(can(enemy,p)&&dist(p,target.pos)<dist(best,target.pos))best=p;
+   if(best!==enemy.pos){enemy.pos=best;enemy.moved=true}
+  }
+  if(!enemy.acted&&mayAttack(enemy,target)){attack(enemy,target);enemy.acted=true}
+ }
+ B.U.forEach(u=>{u.moved=false;u.acted=false;u.done=false});
+ B.s=null;
+ if(++B.turn>20)return lose('20턴이 지나 퇴각했습니다.');
+ check();
+}
+const previousDraw=draw;
+draw=()=>{
+ if(deployment){renderDeployment();return}
+ previousDraw();if(!B)return;
+ const grid=$('g');if(!grid)return;
+ grid.style.gridTemplateColumns=`repeat(${B.width},minmax(48px,1fr))`;
+ grid.style.width='max-content';
+ grid.style.minWidth=`${B.width*48}px`;
+ let scroll=$('battleScroll');
+ if(!scroll){scroll=document.createElement('div');scroll.id='battleScroll';grid.parentNode.insertBefore(scroll,grid);scroll.append(grid)}
+ scroll.style.cssText='overflow:auto;max-width:100%;border:4px double #695038;background:linear-gradient(145deg,#59442f,#a38b62);padding:7px;box-shadow:0 6px 15px #34251966';
+ document.querySelectorAll('#g > div').forEach((cell,p)=>{
+  const u=unit(p);
+  cell.style.minHeight='54px';cell.style.boxShadow+=(u?',0 4px 5px #21170d99':'');
+  cell.style.whiteSpace='pre-line';cell.style.fontSize=u?'9px':'';
+  if(u){
+   const troop=BattleRules.troop(u.troopType);
+   cell.textContent=`${u.o.n}\n${troop.label}\n${u.o.t}\n${u.moved?'이✓':'이'}/${u.acted?'행✓':'행'}`;
+   cell.setAttribute('aria-label',`${u.o.n}, ${u.p?'아군':'적군'}, ${troop.label}, 병력 ${u.o.t}, 이동 ${u.moved?'완료':'가능'}, 행동 ${u.acted?'완료':'가능'}`);
+  }else cell.setAttribute('aria-label',`${({f:'숲: 방어 유리',m:'산: 방어 유리',w:'강: 통과 불가'}[B.T[p]]||'평지')}, 행 ${Math.floor(p/B.width)+1} 열 ${p%B.width+1}`);
+ });
+ const actionButtons=document.querySelectorAll('#app button[onclick="fire()"],#app button[onclick^="cast("],#app button[onclick="special()"]');
+ actionButtons.forEach(button=>{if(B.s&&B.s.acted)button.disabled=true});
+};
+(()=>{
+ const style=document.createElement('style');style.textContent=`
+ .deploy-list{max-height:48vh;overflow:auto;border:3px double #735638;background:#f6edd8;padding:5px}
+ .deploy-row{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:5px;border-bottom:1px solid #c8b58c}
+ .deploy-row label{flex:1}.deploy-row select{max-width:48%;min-height:36px}
+ #battleScroll{perspective:900px}#g{grid-template-columns:repeat(12,minmax(48px,1fr));gap:4px}
+ #g>div{transform:translateZ(0);box-shadow:inset 0 1px 2px #fff8,0 3px 4px #33271666}
+ #g>div.f{box-shadow:inset 0 1px 2px #fff8,0 4px 0 #344b2e,0 6px 6px #21190f77}
+ #g>div.m{box-shadow:inset 0 1px 2px #fff8,0 5px 0 #514b40,0 7px 7px #21190f88}
+ #g>div.w{box-shadow:inset 0 1px 2px #d5f3ff88,0 2px 3px #18394688}
+ @media(max-width:520px){.deploy-row{align-items:flex-start;flex-direction:column}.deploy-row select{max-width:100%;width:100%}}
+ `;document.head.append(style);
+})();
 
 opening();
 </script></body></html>
