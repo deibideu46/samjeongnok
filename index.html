@@ -42,7 +42,7 @@ let s=`<h2>${200+Math.floor((S.month-1)/12)}년 ${(S.month-1)%12+1}월 ${F[S.p]}
 ROAD.forEach(([a,b])=>s+=`<line x1="${CITY[a][1]}" y1="${CITY[a][2]}" x2="${CITY[b][1]}" y2="${CITY[b][2]}" stroke="#889" stroke-dasharray="3 3"/>`);
 CITY.forEach((d,k)=>s+=`<g onclick="city=${k};sel=null;map()"><circle cx="${d[1]}" cy="${d[2]}" r="${k===city?12:8}" fill="${COL[S.city[k].f]}" stroke="var(--ink)" stroke-width="${k===city?3:1}"/><text x="${d[1]}" y="${d[2]+22}">${d[0]}</text></g>`);
 s+=`</svg><p class="log" id="msg">${msg}</p><h2>${CITY[city][0]} (${F[c.f]})</h2>금 ${c.gold} · 개발 ${c.dev} · 장수 ${list.length} · 재야 ${free.length}<div>`;
-if(mine){const d=o&&!o.done?'':'disabled';s+=`<button ${d} onclick="cmd('draft')">징병 (금300)</button><button ${d} onclick="cmd('train')">훈련</button><button ${d} onclick="cmd('dev')">개발 (금200)</button><button ${d} onclick="cmd('hire')">등용 (금100)</button><div>${near(city).map(n=>`<button ${d} onclick="go(${n})">${S.city[n].f===S.p?'이동':'출진'} ${CITY[n][0]}</button>`).join('')}</div>`}
+if(mine){const d=o&&!o.done?'':'disabled';s+=`<button ${d} onclick="cmd('draft','infantry')">보병 징집 (금300)</button><button ${d} onclick="cmd('draft','cavalry')">기병 징집 (금300)</button><button ${d} onclick="cmd('draft','archer')">궁병 징집 (금300)</button><button ${d} onclick="cmd('train')">훈련</button><button ${d} onclick="cmd('dev')">개발 (금200)</button><button ${d} onclick="cmd('hire')">재야 등용 (금100)</button><div>${near(city).map(n=>`<button ${d} onclick="go(${n})">${S.city[n].f===S.p?'이동':'출진'} ${CITY[n][0]}</button>`).join('')}</div>`}
 s+=`<button onclick="next()">다음 달</button><button onclick="save()">저장</button></div>`+(mine?'<p>장수를 눌러 고른 뒤 명령하세요.</p>':'');
 s+=list.map(x=>{const k=S.o.indexOf(x);return`<div class="o ${k===sel?'on':''}" onclick="sel=${k};map()"><span>${x.n} Lv${x.l}${x.done?' (완료)':''}</span><span>무${x.w} 지${x.i} 매${x.h} 병${x.t} 사${x.m}</span></div>`}).join('');
 $('app').innerHTML=s}
@@ -78,10 +78,22 @@ function end(){for(const e of B.U.filter(u=>!u.p&&u.o.t>0)){const ps=B.U.filter(
 if(dist(e.pos,t.pos)>1){let best=e.pos;for(let p=0;p<56;p++)if(can(e,p)&&dist(p,t.pos)<dist(best,t.pos))best=p;e.pos=best}if(dist(e.pos,t.pos)===1)attack(e,t)}
 B.U.forEach(u=>u.done=u.moved=0);B.s=null;if(++B.turn>20)return lose('20턴이 지나 퇴각했습니다.');check()}
 function draw(){const s=B.s;$('app').innerHTML=`<h2>${CITY[B.n][0]} 공략전 ${B.turn}/20턴</h2><div id="g">`+B.T.map((t,p)=>{const u=unit(p);return`<div onclick="tap(${p})" class="${t} ${u?(u.p?'p':'e'):''} ${u&&u===s?'s':''} ${s&&!s.moved&&can(s,p)?'r':''}">${u?`${u.o.n}<br>${kind(u.o)[0]}${u.done?'✓':''}<br>${u.o.t}`:{f:'숲',m:'산',w:'강'}[t]||''}</div>`}).join('')+`</div><p class="log">${B.log}</p>${s?`<p>${s.o.n} 무${s.o.w} 지${s.o.i} 사기${s.o.m}</p><button onclick="fire()">화계</button><button onclick="wait()">대기</button>`:''}<button onclick="end()">턴 종료</button><button onclick="lose('퇴각했습니다.')">퇴각</button>`}
-function next(){S.month++;S.o.forEach(o=>o.done=0);S.city.forEach((c,k)=>{if(c.f!==4&&c.f!==S.p){at(k,c.f).forEach(o=>{o.t=Math.min(8000,o.t+300);o.m=Math.min(90,o.m+3)})}});msg='한 달이 지나 세금과 수확을 확인합니다.';
+function next(){S.month++;S.o.forEach(o=>o.done=0);S.city.forEach((c,k)=>{if(c.f!==4&&c.f!==S.p)GameRules.regenerateAiReserves(c,at(k,c.f))});msg='한 달이 지나 세금과 수확을 확인합니다.';
 // 적의 침공
-for(const[a,b]of ROAD.flatMap(([a,b])=>[[a,b],[b,a]])){const f=S.city[a].f;if(f!==4&&f!==S.p&&S.city[b].f===S.p&&R(100)<6){const A=at(a,f),D=at(b,S.p),pw=l=>l.reduce((s,o)=>s+o.t*(o.w+o.m),0);
-if(A.length>1&&pw(A)>pw(D)*1.3){D.forEach(o=>{o.c=S.city.findIndex((c,k)=>c.f===S.p&&k!==b);o.t>>=1;if(o.c<0){o.c=b;o.f=4}});S.city[b].f=f;A.slice(1).forEach(o=>o.c=b);msg=`${F[f]}군에게 ${CITY[b][0]}을(를) 빼앗겼습니다!`}else{A.forEach(o=>o.t=Math.round(o.t*.7));D.forEach(o=>o.t=Math.round(o.t*.85));msg=`${CITY[b][0]}에서 ${F[f]}군의 침공을 막았습니다.`}break}}
+for(const[a,b]of ROAD.flatMap(([a,b])=>[[a,b],[b,a]])){const f=S.city[a].f;if(f!==4&&f!==S.p&&S.city[b].f===S.p&&R(100)<6){
+const A=at(a,f),D=at(b,S.p),source=S.city[a],target=S.city[b],playerCities=S.city.map((c,k)=>c.f===S.p&&k!==b?k:-1).filter(k=>k>=0);
+const power=(cityData,officers)=>GameRules.reserveTotal(cityData.reserves)*(1+(officers.length?officers.reduce((sum,o)=>sum+o.w+o.m,0)/officers.length:100)/200);
+const destination=playerCities[0],captured=A.length&&GameRules.aiInvasionWins(power(source,A),power(target,D));
+const result=GameRules.resolveAiInvasion(source.reserves,target.reserves,!!captured,destination>=0);
+source.reserves=result.attackers;target.reserves=result.defenders;
+GameRules.TROOP_TYPES.forEach(type=>{if(destination>=0)S.city[destination].reserves[type]+=result.relief[type]});
+if(captured){
+D.forEach(o=>{o.c=destination>=0?destination:b;o.t=0;if(destination<0)o.f=4});
+target.f=f;A.slice(1).forEach(o=>o.c=b);
+msg=`${F[f]}군에게 ${CITY[b][0]}을(를) 빼앗겼습니다! 일부 병력이 전사하고 생존 병력은 성 보유 병력에 편성됐습니다.`
+}else{
+msg=`${CITY[b][0]}에서 ${F[f]}군의 침공을 막았습니다. 양측 병력 손실이 성 보유 병력에 반영됐습니다.`
+}break}}
 if(!S.city.some(c=>c.f===S.p))return title();map()}
 /* 음악: 직접 작곡한 두 곡을 합성 */
 let AC,out,timer,song,step=0,when=0,mute=false;
@@ -213,14 +225,11 @@ $('app').innerHTML=`<style>@keyframes up{from{transform:translateY(300px)}to{tra
 
 /* 삼정록: 연출·전장·성장 확장 */
 const chron=()=>S.chronicle||(S.chronicle={battles:0,victories:0,cities:0,actions:0,defeated:0});
-function attackStat(o){return Math.floor(10+o.w*.35+(o.l||1)*3)}
-function defenseStat(o){return Math.floor(10+o.w*.18+o.i*.12+(o.l||1)*3)}
+function attackStat(o){return GameRules.attackStat(o)}
+function defenseStat(o){return GameRules.defenseStat(o)}
 function expGain(o,n){
  if(!o)return '';
- o.l=Math.max(1,Number(o.l)||1);o.x=Math.max(0,Number(o.x)||0)+n;
- let gained=0;
- while(o.x>=100*o.l&&o.l<50){o.x-=100*o.l;o.l++;gained++}
- if(o.l>=50)o.x=Math.min(o.x,4999);
+ const gained=GameRules.gainExperience(o,n);
  return gained?`${o.n} Lv${o.l}! 공격력 ${attackStat(o)} · 방어력 ${defenseStat(o)}`:'';
 }
 /* 명중, 방어와 경험치. 반격에도 경험치가 쌓인다. */
@@ -230,7 +239,7 @@ hit=(a,d,mul)=>{
  const growth=(1+attackStat(A)/100)/(1+defenseStat(D)/150);
  const n=Math.min(D.t,Math.max(1,Math.round(force*terrain*mul*growth*(.85+Math.random()*.3))));
  D.t-=n;D.m=Math.max(10,D.m-8);
- if(a.p){merit(A,Math.round(n/100));chron().actions++;if(!D.t)chron().defeated++}
+ if(a.p){merit(A.owner||A,Math.round(n/100));chron().actions++;if(!D.t)chron().defeated++}
  const lev=expGain(A,15+(D.t?0:35));
  if(lev)B.levelNotice=(B.levelNotice?B.levelNotice+' / ':'')+lev;
  return n;
@@ -384,6 +393,7 @@ draw=()=>{
 /* Deployment selection and per-unit battlefield rules. */
 const BATTLE_MAX_UNITS=5;
 let deployment=null;
+let setDeploymentCount;
 function renderDeployment(){
  const picks=deployment.picks;
  $('app').innerHTML=`<h2>${CITY[deployment.n][0]} 공략전 준비</h2><p>출전 장수를 고르고 각 부대의 병종을 정하세요. 최대 ${BATTLE_MAX_UNITS}부대까지 출전합니다.</p><div class="deploy-list">`+
@@ -448,7 +458,7 @@ function mayAttack(a,d){
  return !!B&&BattleRules.attackAllowed({from:a.pos,to:d.pos,width:B.width,troopType:a.troopType,acted:a.acted,targetAlive:d.o.t>0});
 }
 const previousHit=hit;
-hit=(a,d,m)=>previousHit(a,d,m*(a.p?BattleRules.troop(a.troopType).damage:1));
+hit=(a,d,m)=>previousHit(a,d,m*BattleRules.combatMultiplier(a.troopType,d.troopType));
 function tap(p){
  const u=unit(p),s=B.s;
  if(u&&u.p){
@@ -512,14 +522,19 @@ function end(){
 const previousDraw=draw;
 draw=()=>{
  if(deployment){renderDeployment();return}
+ const priorScroll=$('battleScroll');
+ const scrollLeft=priorScroll?priorScroll.scrollLeft:0,scrollTop=priorScroll?priorScroll.scrollTop:0;
  previousDraw();if(!B)return;
  const grid=$('g');if(!grid)return;
  grid.style.gridTemplateColumns=`repeat(${B.width},minmax(48px,1fr))`;
  grid.style.width='max-content';
  grid.style.minWidth=`${B.width*48}px`;
+ grid.style.overflow='visible';
+ grid.style.maxWidth='none';
  let scroll=$('battleScroll');
  if(!scroll){scroll=document.createElement('div');scroll.id='battleScroll';grid.parentNode.insertBefore(scroll,grid);scroll.append(grid)}
- scroll.style.cssText='overflow:auto;max-width:100%;border:4px double #695038;background:linear-gradient(145deg,#59442f,#a38b62);padding:7px;box-shadow:0 6px 15px #34251966';
+ scroll.style.cssText='overflow:auto;overflow-y:hidden;max-width:100%;-webkit-overflow-scrolling:touch;touch-action:pan-x pan-y;border:4px double #695038;background:linear-gradient(145deg,#59442f,#a38b62);padding:7px;box-shadow:0 6px 15px #34251966';
+ scroll.scrollLeft=scrollLeft;scroll.scrollTop=scrollTop;
  document.querySelectorAll('#g > div').forEach((cell,p)=>{
   const u=unit(p);
   cell.style.minHeight='54px';cell.style.boxShadow+=(u?',0 4px 5px #21170d99':'');
@@ -538,6 +553,7 @@ draw=()=>{
  .deploy-list{max-height:48vh;overflow:auto;border:3px double #735638;background:#f6edd8;padding:5px}
  .deploy-row{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:5px;border-bottom:1px solid #c8b58c}
  .deploy-row label{flex:1}.deploy-row select{max-width:48%;min-height:36px}
+ .deploy-row input{width:8em;min-height:36px;font:inherit}.o{align-items:center}.portrait{width:36px;height:40px;flex:0 0 36px;border:1px solid #8d714b;border-radius:4px;background:#e4d4b1}.o span:first-child{flex:1}
  #battleScroll{perspective:900px}#g{grid-template-columns:repeat(12,minmax(48px,1fr));gap:4px}
  #g>div{transform:translateZ(0);box-shadow:inset 0 1px 2px #fff8,0 3px 4px #33271666}
  #g>div.f{box-shadow:inset 0 1px 2px #fff8,0 4px 0 #344b2e,0 6px 6px #21190f77}
@@ -576,11 +592,30 @@ draw=()=>{
   map();
  };
  const oldMap=map;
+ function portraitSvg(officer,index){
+  let seed=0;for(const ch of String(officer.n||''))seed=(seed*31+ch.charCodeAt(0))>>>0;
+  const palette=['#8f3730','#31557a','#477044','#7e5b35','#69456f','#315f62'];
+  const robe=palette[(seed+index)%palette.length],hair=seed%3===0?'#39271e':seed%3===1?'#20232b':'#56402a';
+  const crest=seed%4===0?'<path d="M13 15Q22 1 31 15L29 19H15Z" fill="#d2ad62"/>':
+    seed%4===1?'<path d="M12 15L22 4L32 15Z" fill="#657b88"/>':
+    seed%4===2?'<path d="M13 15Q22 7 31 15" fill="none" stroke="#a33d36" stroke-width="4"/>':
+    '<path d="M12 14Q22 3 32 14L29 17H15Z" fill="#45403b"/>';
+  const beard=seed%3===0?'<path d="M16 29Q22 40 28 29L26 35H18Z" fill="'+hair+'"/>':'';
+  const mark=seed%2?'<path d="M17 24h3m7 0h3" stroke="#29201d" stroke-width="1.5"/>':'<path d="M17 23h3m7 0h3" stroke="#29201d" stroke-width="1.5"/>';
+  return`<svg class="portrait" viewBox="0 0 44 48" role="img" aria-label="독창적으로 그린 장수 초상 ${index+1}"><path d="M3 47Q5 32 13 31H31Q39 33 41 47Z" fill="${robe}" stroke="#5d432d"/><path d="M15 30L22 36L29 30" fill="#e6d4b0"/><path d="M12 19Q12 7 22 7Q32 7 32 19L30 28Q27 33 22 33Q16 32 14 27Z" fill="#d8a77e" stroke="#684a37"/>${crest}<path d="M13 17Q12 7 22 7Q33 8 31 19L28 15Q22 13 16 17Z" fill="${hair}"/>${mark}${beard}<path d="M20 28q2 2 4 0" fill="none" stroke="#764039"/></svg>`;
+ }
  map=()=>{
   oldMap();
   if(!S||!document.querySelector('#msg'))return;
   const c=S.city[city],selected=sel===null?null:S.o[sel],available=selected&&selected.f===S.p&&rules.canAct(selected,S.month);
   $('msg').insertAdjacentHTML('afterend',`<p id="resources">식량 ${Math.floor(c.food||0)} · 개발 ${c.dev} · 금 ${c.gold} · 행동력 ${S.ap}/5</p>`);
+  const reserves=rules.normalizeReserves(c);
+  $('resources').insertAdjacentHTML('afterend',`<p id="reserves" aria-label="성 보유 병력">성 보유 병력 · 보병 ${reserves.infantry} · 기병 ${reserves.cavalry} · 궁병 ${reserves.archer}</p>`);
+  const officers=at(city,c.f);
+  document.querySelectorAll('.o').forEach((row,k)=>{
+   const officer=officers[k];
+   if(officer)row.insertAdjacentHTML('afterbegin',portraitSvg(officer,k));
+  });
   if(S.city[city].f===S.p){
    document.querySelectorAll('#app button[onclick^="cmd("],#app button[onclick^="go("]').forEach(button=>{
     if(!available||S.ap<1)button.disabled=true;
@@ -594,37 +629,40 @@ draw=()=>{
    });
   }
  };
- const oldCmd=cmd;
- cmd=k=>{
+ cmd=(k,troopType='infantry')=>{
   const o=sel===null?null:S.o[sel],c=S&&S.city[city],cost={draft:300,train:0,dev:200,hire:100}[k];
   if(!o||!c||c.f!==S.p){msg='아군 장수를 먼저 고르세요.';return map()}
   if(!rules.canAct(o,S.month)){msg=`${o.n}은(는) 이번 달의 행동을 이미 사용했습니다.`;return map()}
   if(S.ap<1){msg='행동력이 없습니다. 다음 달로 넘기세요.';return map()}
   if(cost===undefined){msg='알 수 없는 행동입니다.';return map()}
+  if(k==='hire'){
+   const candidates=S.o.filter(target=>rules.eligibleFreeOfficer(target,city,S.p,c.f));
+   if(!candidates.length){msg='이 성에 재야 장수가 없습니다.';return map()}
+   pop('재야 장수 등용','현재 성에 있는 재야 장수를 선택하세요.',[
+    ...candidates.slice(0,20).map(target=>[target.n,()=>{
+     if(!rules.eligibleFreeOfficer(target,city,S.p,c.f)||!rules.canAct(o,S.month)||S.ap<1||c.gold<100){
+      msg='등용 조건이 더 이상 충족되지 않습니다.';return map()
+     }
+     target.f=S.p;target.c=city;target.t=0;target.done=1;target.actionMonth=S.month;
+     c.gold-=100;finishOfficerAction(o);msg=`재야 장수 ${target.n}이(가) ${CITY[city][0]}에서 합류했습니다.`;map();
+    }]),['취소']]);
+   return;
+  }
   if(c.gold<cost){msg='금이 부족합니다.';return map()}
   let amount=0,target=null,success=true;
   if(k==='draft'){
-   amount=rules.recruitmentAmount(c.dev,o.l,o.t);
+   if(!rules.TROOP_TYPES.includes(troopType)){msg='알 수 없는 병종입니다.';return map()}
+   amount=rules.castleRecruitmentAmount(c.dev,at(city,S.p),c.reserves);
    if(!amount){msg='병력이 가득 찼습니다.';return map()}
   }else if(k==='train'){
    amount=Math.min(100-o.m,8+Math.floor(o.w/10));
    if(amount<=0){msg='사기가 이미 가득 찼습니다.';return map()}
   }else if(k==='dev')amount=3+Math.floor(o.i/15);
-  else{
-   const pool=at(city,4);
-   if(!pool.length){msg='이 도시에 재야 장수가 없습니다.';return map()}
-   target=pool.slice().sort((a,b)=>b.w+b.i-a.w-a.i)[0];
-   const chance=Math.max(10,Math.min(95,50+o.h-(target.w+target.i)/2));
-   success=R(100)<chance;
-   if(!success){msg=`${target.n}이(가) 거절했습니다. (성공률 ${Math.round(chance)}%)`;return map()}
-  }
-  if(k==='draft'){o.m=Math.round((o.m*o.t+40*amount)/(o.t+amount));o.t+=amount;msg=`${o.n}: 개발도에 따라 병력 ${amount}을(를) 징병했습니다. 사기 ${o.m}.`}
+  if(k==='draft'){rules.adjustReserve(c.reserves,troopType,amount);msg=`${o.n}: ${BattleRules.TROOPS[troopType].label} ${amount}명을 성의 예비 병력에 징집했습니다.`}
   else if(k==='train'){o.m+=amount;msg=`${o.n}: 훈련으로 사기 ${o.m}.`}
   else if(k==='dev'){c.dev+=amount;msg=`${o.n}: 개발 +${amount}.`}
-  else{target.f=S.p;target.c=city;target.done=1;target.t=1000;msg=`${target.n}(무${target.w} 지${target.i})이(가) 합류했습니다!`}
-  c.gold-=cost;rules.markActed(o,S.month);S.ap--;if(typeof merit==='function')merit(o,10);map();
+  c.gold-=cost;finishOfficerAction(o);map();
  };
- const oldGo=go;
  go=n=>{
   const o=sel===null?null:S.o[sel],source=city;
   if(!o||o.f!==S.p||o.c!==source){msg='출진하거나 이동할 아군 장수를 먼저 고르세요.';return map()}
@@ -635,46 +673,69 @@ draw=()=>{
    if(!near(source).includes(n)){msg='인접한 도시로만 이동할 수 있습니다.';return map()}
    o.c=n;rules.markActed(o,S.month);S.ap--;sel=null;msg=`${o.n}이(가) ${CITY[n][0]}(으)로 이동했습니다.`;map();return;
   }
-  const us=at(source,S.p).filter(x=>rules.canAct(x,S.month)&&x.t>0).sort((a,b)=>(b===o)-(a===o)||b.t-a.t);
-  if(!us.length){msg='출진할 병력이 없습니다.';return map()}
-  let enemies=at(n,S.city[n].f).filter(x=>x.t>0||x.f===4).sort((a,b)=>b.t-a.t).slice(0,5);
-  if(S.city[n].f===4)enemies=enemies.slice(0,3);
-  enemies=enemies.map(x=>Object.assign(x,{t:x.t||2500}));
-  if(!enemies.length){
+  const enemyCounts=Object.fromEntries(rules.TROOP_TYPES.map(type=>[type,Math.min(5000,S.city[n].reserves[type])]));
+  if(!rules.reserveTotal(enemyCounts)){
    rules.markActed(o,S.month);
    S.ap--;return win(n,[o]);
   }
-  battle(n,us,enemies);
-  if(deployment){deployment.sourceCity=source;deployment.commander=o;renderDeployment()}
+  deployment={n,sourceCity:source,commander:o,enemyCounts,counts:Object.fromEntries(rules.TROOP_TYPES.map(type=>[type,0]))};
+  B={deployment:true};renderDeployment();
  };
- const oldRenderDeployment=renderDeployment;
  renderDeployment=()=>{
-  oldRenderDeployment();
   if(!deployment)return;
-  const eligible=deployment.picks.every(entry=>rules.canAct(entry.o,S.month));
-  const apOk=S.ap>0;
-  const ration=rules.dailyRation(deployment.picks.map(entry=>({troops:entry.o.t})));
-  const reserve=rules.deploymentFood(S.city[deployment.sourceCity??city],deployment.picks.map(entry=>({troops:entry.o.t})));
-  const p=document.querySelector('#app .log');
-  if(p)p.textContent=`${deployment.picks.length}/5 부대 선택 · 예상 하루 식량 ${ration} · 보급 ${reserve} (${Math.floor(reserve/Math.max(1,ration))}일)${eligible&&apOk?'':' · 행동력을 사용할 수 없습니다.'}`;
-  const button=document.querySelector('#app button[onclick="confirmDeployment()"]');
-  if(button&&(!eligible||!apOk||reserve<1))button.disabled=true;
+  const d=deployment,c=S.city[d.sourceCity],counts=d.counts;
+  const selected=rules.TROOP_TYPES.reduce((sum,type)=>sum+counts[type],0);
+  const units=rules.TROOP_TYPES.filter(type=>counts[type]>0).map(type=>({troops:counts[type]}));
+  const ration=rules.dailyRation(units),food=rules.deploymentFood(c,units);
+  const eligible=rules.canAct(d.commander,S.month)&&S.ap>0;
+  const labels={infantry:'보병',cavalry:'기병',archer:'궁병'};
+  $('app').innerHTML=`<h2>${CITY[d.n][0]} 공략전 준비</h2><p>${d.commander.n} 지휘 · 병종별 출전 병력을 입력하세요. 사용 가능한 성 보유 병력만 출전합니다.</p><div class="deploy-list">`+
+   rules.TROOP_TYPES.map(type=>`<div class="deploy-row"><label for="count-${type}">${labels[type]} · 보유 ${c.reserves[type]}</label><input id="count-${type}" type="number" min="0" max="${c.reserves[type]}" step="1" value="${counts[type]}" ${c.reserves[type]?'':'disabled'} onchange="setDeploymentCount('${type}',this.value)"></div>`).join('')+
+   `</div><p class="log" id="msg">${selected}명 · 하루 식량 ${ration} · 보급 ${food}${eligible?'':' · 이번 달 행동력을 사용할 수 없습니다.'}</p><button onclick="confirmDeployment()" ${selected&&eligible&&food>0?'':'disabled'}>이 편성으로 출진</button><button onclick="cancelDeployment()">취소</button>`;
  };
- const oldConfirm=confirmDeployment;
+ setDeploymentCount=(type,value)=>{
+  if(!deployment||!rules.TROOP_TYPES.includes(type))return;
+  const parsed=Number(value),maximum=S.city[deployment.sourceCity].reserves[type];
+  deployment.counts[type]=Number.isFinite(parsed)?Math.min(maximum,Math.max(0,Math.floor(parsed))):0;
+  renderDeployment();
+ };
  confirmDeployment=()=>{
   const d=deployment;
-  if(!d||!d.picks.length)return;
-  if(S.ap<1||d.picks.some(entry=>!rules.canAct(entry.o,S.month))){msg='이번 달의 행동력 또는 장수 행동이 부족합니다.';deployment=null;B=null;map();return}
-  const source=d.sourceCity??city,units=d.picks.map(entry=>({troops:entry.o.t}));
-  const reserve=rules.deploymentFood(S.city[source],units),ration=rules.dailyRation(units);
-  if(reserve<1||ration<1){msg='보급할 식량이 없어 출진할 수 없습니다.';return renderDeployment()}
-  S.city[source].food-=reserve;
-  oldConfirm();
-  if(!B||B.deployment)return;
-  B.food={source,provisions:reserve,dailyRation:ration,dayConsumed:false,settled:false};
-  B.U.filter(unit=>unit.p).forEach(unit=>rules.markActed(unit.o,S.month));
-  S.ap--;
-  B.log+=` 보급 ${reserve}식량, 하루 ${ration}식량.`;
+  if(!d)return;
+  const source=d.sourceCity,c=S.city[source],n=d.n;
+  if(!rules.canAct(d.commander,S.month)||S.ap<1){msg='이번 달의 행동력 또는 장수 행동이 부족합니다.';return renderDeployment()}
+  if(rules.TROOP_TYPES.some(type=>!Number.isSafeInteger(d.counts[type])||d.counts[type]<0||d.counts[type]>c.reserves[type])||
+     !rules.reserveTotal(d.counts)){msg='유효한 출전 병력을 입력하세요.';return renderDeployment()}
+  const selectedTypes=rules.TROOP_TYPES.filter(type=>d.counts[type]>0);
+  const units=selectedTypes.map(type=>({troops:d.counts[type]}));
+  const provisions=rules.deploymentFood(c,units),ration=rules.dailyRation(units);
+  if(provisions<1||ration<1){msg='보급할 식량이 없어 출진할 수 없습니다.';return renderDeployment()}
+  const counts={...d.counts},enemyCounts={...d.enemyCounts},target=S.city[n];
+  if(rules.TROOP_TYPES.some(type=>enemyCounts[type]>target.reserves[type])){
+   msg='적 성의 병력 정보가 변경되어 출진할 수 없습니다.';return renderDeployment();
+  }
+  for(const type of selectedTypes)if(!rules.adjustReserve(c.reserves,type,-counts[type])){msg='성 보유 병력이 변경되어 출진할 수 없습니다.';return renderDeployment()}
+  rules.TROOP_TYPES.forEach(type=>{if(enemyCounts[type])rules.adjustReserve(target.reserves,type,-enemyCounts[type])});
+  c.food-=provisions;
+  const T=makeBattleTerrain(n),rowFor=(index,total)=>Math.floor((index+.5)*BattleRules.HEIGHT/total);
+  const allies=selectedTypes.map((type,k)=>{
+   const officer={...d.commander,t:counts[type],owner:d.commander};
+   return{o:officer,p:1,pos:rowFor(k,selectedTypes.length)*BattleRules.WIDTH+1,troopType:type,moved:false,acted:false,done:false};
+  });
+  const foes=rules.TROOP_TYPES.filter(type=>enemyCounts[type]>0).map((type,k)=>{
+   const base=at(n,target.f).find(officer=>rules.officerTroopType(officer)===type)||{n:`${{infantry:'보병',cavalry:'기병',archer:'궁병'}[type]} 수비대`,w:50,i:50,h:50,m:70,l:1,x:0};
+   return{o:{...base,t:enemyCounts[type],owner:base},p:0,pos:rowFor(k,Math.max(1,rules.TROOP_TYPES.filter(key=>enemyCounts[key]>0).length))*BattleRules.WIDTH+BattleRules.WIDTH-2,troopType:type,moved:false,acted:false,done:false};
+  });
+  [...allies,...foes].forEach(unit=>{T[unit.pos]=''});
+  deployment=null;
+  B={n,T,U:[...allies,...foes],s:null,turn:1,width:BattleRules.WIDTH,height:BattleRules.HEIGHT,
+   landName:['갈대 평원','산악 협곡','강변 나루','깊은 숲','계곡과 샛강','성문 벌판'][n%6],
+   commander:d.commander,sourceCity:source,playerCounts:counts,enemyCounts, troopReturnsSettled:false,
+   food:{source,provisions,dailyRation:ration,dayConsumed:false,settled:false},
+   log:`${d.commander.n} 지휘 · 병종 상성: 기병 > 보병 > 궁병 > 기병.`};
+  chron().battles++;
+  rules.markActed(d.commander,S.month);S.ap--;
+  B.U.forEach((unit,index)=>{unit.id=index});
   draw();
  };
  cancelDeployment=()=>{deployment=null;B=null;map()};
@@ -689,7 +750,7 @@ draw=()=>{
    dayConsumed:provisions.dayConsumed,
    victory,
    sourceFood:S.city[provisions.source].food,
-   destinationFood:S.city[cityIndex].food
+   destinationFood:S.city[cityIndex??B.n].food
   });
   allies.forEach((unit,k)=>{
    if(result.casualties[k]){unit.o.t-=result.casualties[k];unit.o.m=Math.max(10,unit.o.m-10)}
@@ -699,16 +760,56 @@ draw=()=>{
    else B.log+=` 오늘 식량 ${result.foodUsed} 소비.`;
   }
   S.city[provisions.source].food=result.sourceFood;
-  S.city[cityIndex].food=result.destinationFood;
+  S.city[cityIndex??B.n].food=result.destinationFood;
   const leftovers=result.leftovers;
   provisions.provisions=0;provisions.settled=true;
   provisions.dayConsumed=true;
   msg+=` 남은 보급 ${leftovers}식량을 ${CITY[destination][0]}에 반환했습니다.`;
  }
+ function settleBattleTroops(victory){
+  if(!B||B.troopReturnsSettled)return;
+  const survivors=Object.fromEntries(rules.TROOP_TYPES.map(type=>[
+   type,B.U.filter(unit=>unit.p&&unit.troopType===type).reduce((sum,unit)=>sum+Math.max(0,Math.floor(unit.o.t)),0)
+  ]));
+  const result=rules.troopReturns(B.playerCounts,survivors);
+  const playerDestination=victory?B.n:B.sourceCity;
+  rules.TROOP_TYPES.forEach(type=>{
+   if(result[type].survivors)rules.adjustReserve(S.city[playerDestination].reserves,type,result[type].survivors);
+  });
+  rules.TROOP_TYPES.forEach(type=>{
+   const left=B.U.filter(unit=>!unit.p&&unit.troopType===type).reduce((sum,unit)=>sum+Math.max(0,Math.floor(unit.o.t)),0);
+   if(left)rules.adjustReserve(S.city[B.n].reserves,type,left);
+  });
+  const losses=rules.TROOP_TYPES.map(type=>`${{infantry:'보병',cavalry:'기병',archer:'궁병'}[type]} ${result[type].casualties}`).join(' · ');
+  msg+=` 병력 귀환: ${losses}. 생존 병력은 ${CITY[playerDestination][0]}의 성 보유 병력에 합산했습니다.`;
+  B.troopReturnsSettled=true;
+ }
+ const baseExpGain=expGain;
+ expGain=(officer,amount)=>{
+  const owner=officer&&officer.owner,earned=baseExpGain(owner||officer,amount);
+  if(owner){officer.l=owner.l;officer.x=owner.x;officer.w=owner.w;officer.i=owner.i;officer.m=owner.m}
+  return earned;
+ };
+ check=()=>{
+  if(!B)return;
+  if(!B.U.some(unit=>unit.p&&unit.o.t>0))return lose('패배했습니다. 부대가 본거지로 흩어졌습니다.');
+  if(!B.U.some(unit=>!unit.p&&unit.o.t>0))return win(B.n,[B.commander]);
+  draw();
+ };
  const oldWin=win;
- win=(n,us)=>{settleBattleFood(true,n);oldWin(n,us)};
+ win=(n,us)=>{
+  if(B){
+   settleBattleFood(true,n);
+   settleBattleTroops(true);
+   if(!B.victoryExperienceAwarded){expGain(B.commander,50);B.victoryExperienceAwarded=true}
+  }else{
+   settleBattleFood(true,n);
+   if(us&&us[0])expGain(us[0],50);
+  }
+  oldWin(n,us)
+ };
  const oldLose=lose;
- lose=t=>{settleBattleFood(false);oldLose(t)};
+ lose=t=>{settleBattleFood(false);settleBattleTroops(false);oldLose(t)};
  const oldEnd=end;
  end=()=>{
   if(!B||B.deployment)return;
@@ -732,6 +833,7 @@ draw=()=>{
  next=()=>{
   oldNext();
   if(!S)return;
+  S.ap=5;
   rules.migrate(S,CITY.length);
   const collected=rules.collectEconomy(S);
   if(collected.taxes||collected.harvest)msg=`계절 수입: 금 +${collected.taxes}, 식량 +${collected.harvest}.`;
@@ -765,15 +867,18 @@ draw=()=>{
   if(!rules.canAct(officer,S.month)){msg='이번 달의 행동을 이미 사용했습니다.';return map()}
   if(S.ap<1){msg='행동력이 없습니다. 다음 달로 넘기세요.';return map()}
   if(c.gold<500){msg='금이 부족합니다.';return map()}
-  const targets=S.o.filter(x=>x.f!==4&&x.f!==S.p&&x.n!==F[x.f]&&near(city).includes(x.c)).slice(0,14);
+  const adjacent=near(city);
+  const targets=S.o.filter(x=>rules.eligibleForeignOfficer(x,S.p,adjacent,F[x.f])).slice(0,14);
   if(!targets.length){msg='이웃 성에 설득할 적장이 없습니다.';return map()}
-  pop('누구를 설득할까요?','충성이 낮고 사자의 매력이 높을수록 잘 됩니다.',[
+  pop('타국 장수 등용','인접한 적국 장수만 선택할 수 있습니다. 매력과 충성도로 성공률이 정해집니다.',[
    ...targets.map(target=>[`${F[target.f]} ${target.n}`,()=>{
-    if(!rules.canAct(officer,S.month)||S.ap<1||c.gold<500){msg='행동력, 장수 행동 또는 금이 부족합니다.';return}
-    const chance=Math.max(5,Math.min(70,(officer.h-target.loy)/2+30));
-    if(R(100)>=chance){target.loy=Math.max(30,target.loy-5);msg=`${target.n}이(가) 거절했습니다. 행동력과 금은 소모하지 않았습니다.`;return}
-    c.gold-=500;target.f=S.p;target.c=city;target.t=target.t||1000;
+    if(!rules.eligibleForeignOfficer(target,S.p,near(city),F[target.f])||
+       !rules.canAct(officer,S.month)||S.ap<1||c.gold<500){msg='등용 조건이 더 이상 충족되지 않습니다.';return map()}
+    const chance=rules.foreignRecruitmentChance(officer,target);
+    if(!rules.recruitmentSucceeds(chance,Math.random)){target.loy=Math.max(30,(Number(target.loy)||50)-5);msg=`${target.n}이(가) 거절했습니다. 성공률 ${Math.round(chance)}%. 행동력과 금은 소모하지 않았습니다.`;return map()}
+    c.gold-=500;target.f=S.p;target.c=city;target.t=0;target.done=1;target.actionMonth=S.month;
     finishOfficerAction(officer);msg=`${target.n}이(가) 우리에게 넘어왔습니다!`;
+    map();
    }]),['취소']]);
  };
  wed=()=>{
