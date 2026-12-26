@@ -919,3 +919,4 @@ draw=()=>{
 
 opening();
 </script></body></html>
+<script>(()=>{const b=document.createElement('button');b.type='button';b.textContent='게임 종료';b.style.cssText='position:fixed;right:6px;top:calc(env(safe-area-inset-top,0px) + 50px);z-index:100';b.onclick=()=>{if(window.AndroidGame&&typeof window.AndroidGame.exit==='function'){window.AndroidGame.exit();return}if(!window.confirm('웹에서는 앱을 종료할 수 없습니다. 저장하지 않은 진행 내용은 사라집니다. 첫 화면으로 돌아갈까요?'))return;S=undefined;sel=null;city=undefined;B=null;msg='';opening()};document.body.appendChild(b)})();</script>
